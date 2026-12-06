@@ -1,0 +1,39 @@
+<!doctype html><html lang="tr"><head><meta charset="utf-8"><meta name="robots" content="noindex,nofollow"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>LampOff</title><!-- lo-ozel-giris -->
+<style>body{margin:0;min-height:100vh;display:flex;align-items:center;justify-content:center;background:#16191d;color:#e6e9ee;font:16px system-ui,sans-serif}
+form{width:min(320px,90vw);display:flex;flex-direction:column;gap:10px}input,button{font:inherit;padding:12px;border-radius:10px;border:1px solid #3a3f47;background:#1f2329;color:inherit}
+button{background:#f29a1f;color:#111;border:0;font-weight:700}#m{min-height:1.3em;font-size:14px;color:#aab}</style></head>
+<body><form id="f" hidden><b>LampOff</b><input id="p" type="password" autocomplete="current-password" placeholder="Parola" required><button>Aç</button><div id="m"></div></form><div id="w">…</div>
+<script>
+(()=>{'use strict';const V='78c6b3124994',S=crypto.subtle,$=i=>document.getElementById(i),B=s=>Uint8Array.from(atob(s),c=>c.charCodeAt(0));
+const db=()=>new Promise((ok,no)=>{const q=indexedDB.open('lo-ozel',1);q.onupgradeneeded=()=>q.result.createObjectStore('k');q.onsuccess=()=>ok(q.result);q.onerror=()=>no(q.error)});
+const kGet=async()=>{try{const d=await db();return await new Promise(ok=>{const t=d.transaction('k').objectStore('k').get('k');t.onsuccess=()=>ok(t.result||null);t.onerror=()=>ok(null)})}catch(e){return null}};
+const kSet=async k=>{const d=await db();await new Promise(ok=>{const t=d.transaction('k','readwrite');t.objectStore('k').put(k,'k');t.oncomplete=ok;t.onerror=ok})};
+const TY={html:'text/html',js:'text/javascript',mjs:'text/javascript',css:'text/css',json:'application/json',xml:'application/xml',webmanifest:'application/manifest+json'};
+async function unlock(pw){const a=await (await fetch('anahtar.json',{cache:'no-store'})).json();
+ const b=await S.importKey('raw',new TextEncoder().encode(pw),'PBKDF2',false,['deriveKey']);
+ const ak=await S.deriveKey({name:'PBKDF2',salt:B(a.salt),iterations:a.iter,hash:'SHA-256'},b,{name:'AES-GCM',length:256},false,['decrypt']);
+ const pk=await S.decrypt({name:'AES-GCM',iv:B(a.iv)},ak,B(a.ct));
+ return S.importKey('pkcs8',pk,{name:'RSA-OAEP',hash:'SHA-256'},false,['decrypt'])}
+async function open(k){$('w').textContent='Açılıyor…';
+ const buf=new Uint8Array(await (await fetch('veri.bin',{cache:'no-store'})).arrayBuffer());
+ if(String.fromCharCode(...buf.slice(0,4))!=='LOZ1')throw new Error('veri');const n=(buf[4]<<8)|buf[5];
+ const ck=await S.decrypt({name:'RSA-OAEP'},k,buf.slice(6,6+n));const ak=await S.importKey('raw',ck,'AES-GCM',false,['decrypt']);
+ const gz=await S.decrypt({name:'AES-GCM',iv:buf.slice(6+n,18+n)},ak,buf.slice(18+n));
+ const js=await new Response(new Blob([gz]).stream().pipeThrough(new DecompressionStream('gzip'))).json();
+ const base=new URL('./',location.href),c=await caches.open('lo-ozel-'+V);
+ for(const [p,t] of Object.entries(js.files)){const ext=(p.split('.').pop()||'').toLowerCase();await c.put(new URL(p,base),new Response(t,{headers:{'content-type':(TY[ext]||'text/plain')+';charset=utf-8'}}))}
+ await c.put(base,new Response(js.files['index.html'],{headers:{'content-type':'text/html;charset=utf-8'}}));
+ await (await caches.open('lo-ozel-meta')).put(new URL('surum',base),new Response(V));
+ for(const x of await caches.keys())if(/^lo-ozel-[0-9a-f]{12}$/.test(x)&&x!=='lo-ozel-'+V)await caches.delete(x);
+ await navigator.serviceWorker.ready;if(!navigator.serviceWorker.controller)await new Promise(ok=>{navigator.serviceWorker.addEventListener('controllerchange',ok);setTimeout(ok,3000)});
+ location.reload()}
+async function start(){if(!('serviceWorker' in navigator)||!S||!window.DecompressionStream){$('w').textContent='Bu tarayıcı desteklenmiyor.';return}
+ await navigator.serviceWorker.register('sw.js');const k=await kGet();
+ if(k){try{await open(k);return}catch(e){}}
+ $('w').hidden=true;$('f').hidden=false;$('p').focus();
+ $('f').onsubmit=async e=>{e.preventDefault();$('m').textContent='Kontrol ediliyor…';let k;
+  try{k=await unlock($('p').value)}catch(x){$('m').textContent='Parola yanlış.';return}
+  await kSet(k);try{await open(k)}catch(x){$('m').textContent='Açılamadı: '+(x&&x.message||x)}}}
+start()})();
+</script></body></html>
