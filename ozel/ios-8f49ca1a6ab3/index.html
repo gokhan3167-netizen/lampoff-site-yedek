@@ -5,7 +5,7 @@ form{width:min(320px,90vw);display:flex;flex-direction:column;gap:10px}input,but
 button{background:#f29a1f;color:#111;border:0;font-weight:700}#m{min-height:1.3em;font-size:14px;color:#aab}</style></head>
 <body><form id="f" hidden><b>LampOff</b><input id="p" type="password" autocomplete="current-password" placeholder="Parola" required><button>Aç</button><div id="m"></div></form><div id="w">…</div>
 <script>
-(()=>{'use strict';const V='bf1fa98a9123',S=crypto.subtle,$=i=>document.getElementById(i),B=s=>Uint8Array.from(atob(s),c=>c.charCodeAt(0));
+(()=>{'use strict';const V='d8fab082e9d7',S=crypto.subtle,$=i=>document.getElementById(i),B=s=>Uint8Array.from(atob(s),c=>c.charCodeAt(0));
 const db=()=>new Promise((ok,no)=>{const q=indexedDB.open('lo-ozel',1);q.onupgradeneeded=()=>q.result.createObjectStore('k');q.onsuccess=()=>ok(q.result);q.onerror=()=>no(q.error)});
 const kGet=async()=>{try{const d=await db();return await new Promise(ok=>{const t=d.transaction('k').objectStore('k').get('k');t.onsuccess=()=>ok(t.result||null);t.onerror=()=>ok(null)})}catch(e){return null}};
 const kSet=async k=>{const d=await db();await new Promise(ok=>{const t=d.transaction('k','readwrite');t.objectStore('k').put(k,'k');t.oncomplete=ok;t.onerror=ok})};
